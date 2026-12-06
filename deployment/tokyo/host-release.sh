@@ -92,6 +92,9 @@ if [[ "$operation" == status ]]; then
   if [[ -e "$compatible_releases" || -L "$compatible_releases" ]]; then
     echo 'split_release_guard=enabled'
   fi
+  if [[ -x "$root/verify-split-ingress" ]]; then
+    "$root/verify-split-ingress"
+  fi
   exit 0
 fi
 
