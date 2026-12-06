@@ -81,6 +81,13 @@ jobs:
           set -euo pipefail
           test "$(git -C source rev-parse HEAD)" = "$REVISION"
           args=()
+          if [[ "$SERVICE" == be ]]; then
+            dictionary=src/main/resources/system_full.dic
+            expected=$(git -C source show "HEAD:$dictionary" | sed -n 's/^oid sha256://p')
+            [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$expected" "source/$dictionary" | sha256sum --check --status
+            install -D -m 644 "source/$dictionary" source/sudachi/system_full.dic
+          fi
           if [[ "$SERVICE" == fe ]]; then
             : "${PUBLIC_API:?Missing TOKYO_PUBLIC_API_URL}"
             : "${PUBLIC_SITE:?Missing TOKYO_PUBLIC_SITE_URL}"
@@ -88,6 +95,10 @@ jobs:
           fi
           if [[ -n "$GO_PACKAGE" ]]; then
             args+=(--build-arg "GO_PACKAGE=$GO_PACKAGE" --build-arg "INCLUDE_FFMPEG=$INCLUDE_FFMPEG")
+          fi
+          if [[ "$SERVICE" == novel && ! -e source/go.sum ]]; then
+            printf '%s  %s\n' 78b1bf3bcf704dcc4f390942303511368df30eaa64efa6bc1413ed5581b42102 source/go.mod | sha256sum --check --status
+            install -m 644 deployment/tokyo/build/novel.go.sum source/go.sum
           fi
 
           registry="ghcr.io/krumichan/translacat-tokyo-$SERVICE"
