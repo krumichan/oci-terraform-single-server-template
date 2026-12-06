@@ -15,6 +15,8 @@ probe capture_ocr 200 http://127.0.0.1:18102/healthz
 probe webtoon_ocr 200 http://127.0.0.1:18096/healthz
 probe capture 204 http://127.0.0.1:18106/healthz
 probe wordbook 204 http://127.0.0.1:18086/healthz
+probe accountbook 200 http://127.0.0.1:18097/actuator/health
+probe webtoon 200 http://127.0.0.1:18098/health/ready
 
 # 인증이 필요한 서비스는 실제 상태 코드만 기록한다.
 probe accountbook_auth 401 http://127.0.0.1:18097/healthz
