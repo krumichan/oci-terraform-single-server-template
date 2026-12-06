@@ -1,0 +1,140 @@
+name: Build TranslaCat Tokyo images
+
+on:
+  push:
+    branches:
+      - migration/tokyo-release
+    paths:
+      - .github/workflows/tokyo-images.yml
+      - deployment/tokyo/build/**
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Service name or all
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translacat-tokyo-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: list
+        name: Select pinned source commits
+        env:
+          COMPONENT: ${{ inputs.component || 'all' }}
+        run: |
+          set -euo pipefail
+          matrix=$(jq -c --arg name "$COMPONENT" '
+            .include |= map(select($name == "all" or .service == $name))
+            | select(.include | length > 0)
+            | select(all(.include[]; .revision | test("^[0-9a-f]{40}$")))
+          ' deployment/tokyo/build/sources.json)
+          test -n "$matrix"
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.sources.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: krumichan/CatPjt-TranslaCat-${{ matrix.service }}
+          ref: ${{ matrix.revision }}
+          path: source
+          lfs: true
+          persist-credentials: false
+      - name: Build and publish the pinned service image
+        env:
+          SERVICE: ${{ matrix.service }}
+          REVISION: ${{ matrix.revision }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          GO_PACKAGE: ${{ matrix.goPackage }}
+          INCLUDE_FFMPEG: ${{ matrix.ffmpeg }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_API: ${{ vars.TOKYO_PUBLIC_API_URL }}
+          PUBLIC_SITE: ${{ vars.TOKYO_PUBLIC_SITE_URL }}
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$REVISION"
+          args=()
+          context=source
+          if [[ "$SERVICE" == be ]]; then
+            dictionary=src/main/resources/system_full.dic
+            expected=$(git -C source show "HEAD:$dictionary" | sed -n 's/^oid sha256://p')
+            [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$expected" "source/$dictionary" | sha256sum --check --status
+            install -D -m 644 "source/$dictionary" source/sudachi/system_full.dic
+          fi
+          if [[ "$SERVICE" == fe ]]; then
+            : "${PUBLIC_API:?Missing TOKYO_PUBLIC_API_URL}"
+            : "${PUBLIC_SITE:?Missing TOKYO_PUBLIC_SITE_URL}"
+            args+=(--build-arg "NEXT_PUBLIC_API_URL=$PUBLIC_API" --build-arg "NEXT_PUBLIC_SITE_URL=$PUBLIC_SITE")
+          fi
+          if [[ -n "$GO_PACKAGE" ]]; then
+            args+=(--build-arg "GO_PACKAGE=$GO_PACKAGE" --build-arg "INCLUDE_FFMPEG=$INCLUDE_FFMPEG")
+          fi
+          if [[ "$SERVICE" == novel && ! -e source/go.sum ]]; then
+            printf '%s  %s\n' 78b1bf3bcf704dcc4f390942303511368df30eaa64efa6bc1413ed5581b42102 source/go.mod | sha256sum --check --status
+            install -m 644 deployment/tokyo/build/novel.go.sum source/go.sum
+          fi
+          if [[ "$SERVICE" == novel ]]; then
+            # The source Docker context is for the legacy Java service and excludes Go.
+            context=$(mktemp -d)
+            cp -a source/go.mod source/go.sum source/cmd source/internal "$context/"
+          fi
+
+          registry="ghcr.io/krumichan/translacat-tokyo-$SERVICE"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64 --push \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --file "$DOCKERFILE" --tag "$registry:$REVISION" --metadata-file image.json "${args[@]}" "$context"
+          digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[a-f0-9]{64}$"))' image.json)
+          jq -n --arg service "$SERVICE" --arg revision "$REVISION" --arg image "$registry@$digest" \
+            '{service:$service,revision:$revision,image:$image}' > "$SERVICE.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokyo-image-${{ matrix.service }}
+          path: ${{ matrix.service }}.json
+          if-no-files-found: error
+
+  manifest:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tokyo-image-*
+          merge-multiple: true
+          path: images
+      - name: Assemble image digests
+        run: jq -s 'sort_by(.service)' images/*.json > tokyo-images.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokyo-images
+          path: tokyo-images.json
+          if-no-files-found: error

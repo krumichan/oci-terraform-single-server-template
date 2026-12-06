@@ -1,0 +1,93 @@
+name: TranslaCat Tokyo release
+
+on:
+  push:
+    branches:
+      - migration/tokyo-release
+    paths:
+      - .github/workflows/tokyo-release.yml
+      - deployment/tokyo/**
+  pull_request:
+    paths:
+      - .github/workflows/tokyo-release.yml
+      - deployment/tokyo/**
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Tokyo release operation
+        type: choice
+        required: true
+        options: [status, prepare, deploy, rollback]
+        default: status
+      release:
+        description: Full Git SHA of the release for prepare or deploy
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check release commands
+        run: |
+          bash -n deployment/tokyo/ci-ssh.sh
+          bash -n deployment/tokyo/host-release.sh
+          python3 -m unittest discover -s deployment/tokyo/tests -v
+
+  tokyo:
+    needs: validate
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/migration/tokyo-release')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: tokyo
+    concurrency:
+      group: translacat-tokyo-release
+      cancel-in-progress: false
+    env:
+      TOKYO_HOST: ${{ vars.TOKYO_HOST }}
+      TOKYO_USER: ${{ vars.TOKYO_USER }}
+      TOKYO_SSH_KEY: ${{ secrets.TOKYO_CI_ED25519_KEY }}
+      TOKYO_KNOWN_HOSTS: ${{ secrets.TOKYO_CI_KNOWN_HOSTS }}
+      RELEASE_OPERATION: ${{ inputs.operation || 'status' }}
+      RELEASE_SHA: ${{ inputs.release }}
+    steps:
+      - name: Run Tokyo host release operation
+        run: |
+          set -euo pipefail
+          : "${TOKYO_HOST:?TOKYO_HOST is required}"
+          : "${TOKYO_USER:?TOKYO_USER is required}"
+          : "${TOKYO_SSH_KEY:?TOKYO_CI_ED25519_KEY is required}"
+          : "${TOKYO_KNOWN_HOSTS:?TOKYO_CI_KNOWN_HOSTS is required}"
+          case "$RELEASE_OPERATION" in
+            status|rollback)
+              [[ -z "$RELEASE_SHA" ]]
+              ;;
+            prepare|deploy)
+              [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+              ;;
+            *) exit 64 ;;
+          esac
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f -- "$ssh_dir/id" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          chmod 700 "$ssh_dir"
+          (
+            umask 077
+            printf '%s\n' "$TOKYO_SSH_KEY" > "$ssh_dir/id"
+            printf '%s\n' "$TOKYO_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          )
+          args=("$RELEASE_OPERATION")
+          if [[ -n "$RELEASE_SHA" ]]; then
+            args+=("$RELEASE_SHA")
+          fi
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -i "$ssh_dir/id" -- "$TOKYO_USER@$TOKYO_HOST" "${args[@]}"

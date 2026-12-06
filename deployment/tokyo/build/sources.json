@@ -1,0 +1,70 @@
+{
+  "include": [
+    {
+      "service": "be",
+      "revision": "f4faf66ea587daf4cd46a90ee2cf058f79be1017",
+      "dockerfile": "source/Dockerfile"
+    },
+    {
+      "service": "ai",
+      "revision": "51bb9d8f8c109d4d8570b9f45341f905e4872581",
+      "dockerfile": "source/Dockerfile"
+    },
+    {
+      "service": "fe",
+      "revision": "a3824146d40bb794dd6f60c9983e21897f7e892a",
+      "dockerfile": "source/Dockerfile"
+    },
+    {
+      "service": "ll",
+      "revision": "d895417fc565346f138f9eee7bd15344201e8cd2",
+      "dockerfile": "source/deploy/oci/Dockerfile"
+    },
+    {
+      "service": "chat",
+      "revision": "65876a21ccd2ed3d8292c414b97ce6b6cb10a261",
+      "dockerfile": "source/deploy/chat/Dockerfile"
+    },
+    {
+      "service": "document",
+      "revision": "e0cefba7adefde20d35eb6953d02ce0d407b5cc4",
+      "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
+    },
+    {
+      "service": "tts",
+      "revision": "da592753a66644068af51feed3a62d6f24a3f92f",
+      "dockerfile": "deployment/tokyo/build/tts.Dockerfile"
+    },
+    {
+      "service": "novel",
+      "revision": "9a3dbc9d628a5d03f2bdea74cc227c02dec2ea7c",
+      "dockerfile": "deployment/tokyo/build/go.Dockerfile",
+      "goPackage": "./cmd/novel",
+      "ffmpeg": true
+    },
+    {
+      "service": "accountbook",
+      "revision": "b21408418d0d723ebf7c9a00ea14b7906657da0b",
+      "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
+    },
+    {
+      "service": "capture",
+      "revision": "baf801db5b1dda18958fbe7664b8b762420ebbeb",
+      "dockerfile": "deployment/tokyo/build/go.Dockerfile",
+      "goPackage": ".",
+      "ffmpeg": false
+    },
+    {
+      "service": "wordbook",
+      "revision": "325c2a8deeb3ebcd42237a296ca920340fc8eaa3",
+      "dockerfile": "deployment/tokyo/build/go.Dockerfile",
+      "goPackage": ".",
+      "ffmpeg": false
+    },
+    {
+      "service": "webtoon",
+      "revision": "f138bc10b088fce19ca0201663cb60376bccd2b6",
+      "dockerfile": "deployment/tokyo/build/node.Dockerfile"
+    }
+  ]
+}
