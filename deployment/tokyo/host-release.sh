@@ -3,6 +3,7 @@ set -euo pipefail
 
 readonly root=/opt/translacat/production
 readonly project=translacat-production
+readonly compatible_releases="$root/compatible-core-releases"
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 operation=${1:-}
@@ -42,8 +43,25 @@ check_release() {
   done <<< "$images"
 }
 
+# 分離済みデータへアクセスできる Core の SHA だけを許可する。
+# 一覧がない初回構築では既存のデプロイ手順を維持する。
+check_activation_allowed() {
+  local release=$1
+  if [[ ! -e "$compatible_releases" && ! -L "$compatible_releases" ]]; then
+    return 0
+  fi
+
+  if [[ ! -f "$compatible_releases" ]] || ! grep -Fxq -- "$release" "$compatible_releases"; then
+    echo 'Core release is not approved for the active split services' >&2
+    return 65
+  fi
+}
+
 activate() {
   local release=$1
+  # 復旧で戻すリリースにも同じ条件を適用し、互換性のない Core に書き込ませない。
+  check_activation_allowed "$release" || return
+
   # Check container health first, then verify service and session responses through the actual ingress.
   compose "$release" up -d --remove-orphans --no-build --pull never --wait --wait-timeout 150 || return
   "$root/verify-ingress" "$release"
@@ -71,6 +89,9 @@ if [[ "$operation" == status ]]; then
   done
   current=$(read_ref "$root/current")
   printf 'active_release=%s\n' "${current:-none}"
+  if [[ -e "$compatible_releases" || -L "$compatible_releases" ]]; then
+    echo 'split_release_guard=enabled'
+  fi
   exit 0
 fi
 
@@ -93,6 +114,7 @@ if [[ "$operation" == rollback ]]; then
 else
   release=$2
 fi
+check_activation_allowed "$release"
 check_release "$release"
 [[ -s "$root/releases/$release/prepared" ]] || { echo 'Release images were not prepared' >&2; exit 66; }
 if [[ -z "$current" ]]; then
