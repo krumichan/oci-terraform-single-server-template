@@ -2,7 +2,7 @@
   "include": [
     {
       "service": "be",
-      "revision": "f4faf66ea587daf4cd46a90ee2cf058f79be1017",
+      "revision": "13c96ed5403330e11d2f2e4b4c6b5c084981c6b1",
       "dockerfile": "source/Dockerfile"
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "service": "novel",
-      "revision": "9a3dbc9d628a5d03f2bdea74cc227c02dec2ea7c",
+      "revision": "a01d0f65d33b19d56d692c00e880e7bfcc724ed8",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
       "goPackage": "./cmd/novel",
       "ffmpeg": true
