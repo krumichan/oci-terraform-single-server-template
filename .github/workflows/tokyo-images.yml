@@ -81,6 +81,7 @@ jobs:
           set -euo pipefail
           test "$(git -C source rev-parse HEAD)" = "$REVISION"
           args=()
+          context=source
           if [[ "$SERVICE" == be ]]; then
             dictionary=src/main/resources/system_full.dic
             expected=$(git -C source show "HEAD:$dictionary" | sed -n 's/^oid sha256://p')
@@ -100,12 +101,17 @@ jobs:
             printf '%s  %s\n' 78b1bf3bcf704dcc4f390942303511368df30eaa64efa6bc1413ed5581b42102 source/go.mod | sha256sum --check --status
             install -m 644 deployment/tokyo/build/novel.go.sum source/go.sum
           fi
+          if [[ "$SERVICE" == novel ]]; then
+            # The source Docker context is for the legacy Java service and excludes Go.
+            context=$(mktemp -d)
+            cp -a source/go.mod source/go.sum source/cmd source/internal "$context/"
+          fi
 
           registry="ghcr.io/krumichan/translacat-tokyo-$SERVICE"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx build --platform linux/amd64 --push \
             --label "org.opencontainers.image.revision=$REVISION" \
-            --file "$DOCKERFILE" --tag "$registry:$REVISION" --metadata-file image.json "${args[@]}" source
+            --file "$DOCKERFILE" --tag "$registry:$REVISION" --metadata-file image.json "${args[@]}" "$context"
           digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[a-f0-9]{64}$"))' image.json)
           jq -n --arg service "$SERVICE" --arg revision "$REVISION" --arg image "$registry@$digest" \
             '{service:$service,revision:$revision,image:$image}' > "$SERVICE.json"
