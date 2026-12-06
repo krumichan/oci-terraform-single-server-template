@@ -39,6 +39,8 @@ jobs:
         run: |
           bash -n deployment/tokyo/ci-ssh.sh
           bash -n deployment/tokyo/host-release.sh
+          bash -n deployment/tokyo/verify-document-no-swap.sh
+          python3 -m compileall -q deployment/tokyo/ocr
           python3 -m unittest discover -s deployment/tokyo/tests -v
 
   tokyo:
