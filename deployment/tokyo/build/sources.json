@@ -27,7 +27,7 @@
     },
     {
       "service": "document",
-      "revision": "4c3ebd70f139ecbc659d3c75a5b129d503a35834",
+      "revision": "bc66b4daa3fcd9e9d648951bb761e2f0d2145f20",
       "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
     },
     {
