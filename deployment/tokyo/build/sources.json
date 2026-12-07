@@ -63,7 +63,7 @@
     },
     {
       "service": "webtoon",
-      "revision": "d8b5e9bcd6688cd149f2624eb52d30a62844f715",
+      "revision": "d1b14dd3fb2adbde073115e061355e7ee1240f13",
       "dockerfile": "deployment/tokyo/build/node.Dockerfile"
     }
   ]
