@@ -2,7 +2,7 @@
   "include": [
     {
       "service": "be",
-      "revision": "39131a48502e750cdec5e558ba23aa535af8c910",
+      "revision": "48f4bb87b748b8376da297788255da8b1587e0b8",
       "dockerfile": "source/Dockerfile"
     },
     {
@@ -27,43 +27,43 @@
     },
     {
       "service": "document",
-      "revision": "e0cefba7adefde20d35eb6953d02ce0d407b5cc4",
+      "revision": "4c3ebd70f139ecbc659d3c75a5b129d503a35834",
       "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
     },
     {
       "service": "tts",
-      "revision": "5b4bdc74efab96f4a9ba5fb22c5cdacbd2993f40",
+      "revision": "d8d5af2f15bda2e4707f6e185d0f78e0abe2e21a",
       "dockerfile": "deployment/tokyo/build/tts.Dockerfile"
     },
     {
       "service": "novel",
-      "revision": "a01d0f65d33b19d56d692c00e880e7bfcc724ed8",
+      "revision": "b1bfbc967cf19e14ca1ef21a72eabf1b97b81fed",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
       "goPackage": "./cmd/novel",
       "ffmpeg": true
     },
     {
       "service": "accountbook",
-      "revision": "b21408418d0d723ebf7c9a00ea14b7906657da0b",
+      "revision": "bf7631ee9863df9daa49e82fe1fc3894dbe0e7a1",
       "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
     },
     {
       "service": "capture",
-      "revision": "baf801db5b1dda18958fbe7664b8b762420ebbeb",
+      "revision": "9aa971ec4a24ad57a34f0eeab3620a04efd4d2b9",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
       "goPackage": ".",
       "ffmpeg": false
     },
     {
       "service": "wordbook",
-      "revision": "325c2a8deeb3ebcd42237a296ca920340fc8eaa3",
+      "revision": "7f0931fe2bfacecb754598a9bd6e4b9cdbb7337a",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
       "goPackage": ".",
       "ffmpeg": false
     },
     {
       "service": "webtoon",
-      "revision": "f138bc10b088fce19ca0201663cb60376bccd2b6",
+      "revision": "d8b5e9bcd6688cd149f2624eb52d30a62844f715",
       "dockerfile": "deployment/tokyo/build/node.Dockerfile"
     }
   ]
