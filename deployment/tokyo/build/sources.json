@@ -32,8 +32,8 @@
     },
     {
       "service": "tts",
-      "revision": "5b4bdc74efab96f4a9ba5fb22c5cdacbd2993f40",
-      "dockerfile": "deployment/tokyo/build/tts.Dockerfile"
+      "revision": "74ad8a2d8203c5290bc54cd981dab8b3ac1d7bde",
+      "dockerfile": "source/containers/RunpodCheckpoint.Dockerfile"
     },
     {
       "service": "novel",
