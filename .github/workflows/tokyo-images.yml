@@ -21,6 +21,7 @@ jobs:
           repository: krumichan/CatPjt-TranslaCat-be
           ref: 41cb7fbf83eb7292a881950cc122fc3afbf6d859
           persist-credentials: false
+          lfs: true
       - name: Confirm the pinned candidate
         run: test "$(git rev-parse HEAD)" = '41cb7fbf83eb7292a881950cc122fc3afbf6d859'
       - uses: actions/setup-java@v4
