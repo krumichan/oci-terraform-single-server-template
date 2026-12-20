@@ -19,11 +19,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: krumichan/CatPjt-TranslaCat-be
-          ref: 41cb7fbf83eb7292a881950cc122fc3afbf6d859
+          ref: e0a8e2a656aa7dee42f4249aa8ed3af0343c4897
           persist-credentials: false
           lfs: true
       - name: Confirm the pinned candidate
-        run: test "$(git rev-parse HEAD)" = '41cb7fbf83eb7292a881950cc122fc3afbf6d859'
+        run: test "$(git rev-parse HEAD)" = 'e0a8e2a656aa7dee42f4249aa8ed3af0343c4897'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
