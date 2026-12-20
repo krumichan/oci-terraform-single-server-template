@@ -37,7 +37,7 @@
     },
     {
       "service": "novel",
-      "revision": "a01d0f65d33b19d56d692c00e880e7bfcc724ed8",
+      "revision": "dbd643e697e1088ff18a18ebbf0fd2e4668a6da3",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
       "goPackage": "./cmd/novel",
       "ffmpeg": true
