@@ -32,7 +32,7 @@
     },
     {
       "service": "tts",
-      "revision": "5b4bdc74efab96f4a9ba5fb22c5cdacbd2993f40",
+      "revision": "f62b4e5fe127db8322ec9cb92c5ec88a9728b90b",
       "dockerfile": "deployment/tokyo/build/tts.Dockerfile"
     },
     {
