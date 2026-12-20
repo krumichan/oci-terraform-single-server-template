@@ -16,6 +16,11 @@ jobs:
     timeout-minutes: 18
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-novel-playback-ci-only-secret
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
     steps:
       - uses: actions/checkout@v4
         with:
