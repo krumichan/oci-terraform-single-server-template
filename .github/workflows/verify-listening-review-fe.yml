@@ -1,0 +1,43 @@
+name: Verify TranslaCat Web Listening
+on:
+  push:
+    branches: [verify/listening-review-fe-20261222]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+      SITE_URL: http://127.0.0.1:3100
+      NEXTAUTH_URL: http://127.0.0.1:3100
+      AUTH_URL: http://127.0.0.1:3100
+      API_URL: http://127.0.0.1:3900/api/v1
+      NEXT_PUBLIC_LISTENING_REVIEW_ENABLED: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: krumichan/CatPjt-TranslaCat-fe
+          ref: a9cc277ea24e4c2a54da080c6929f170043766c5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare isolated auth fixture
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = 'a9cc277ea24e4c2a54da080c6929f170043766c5'
+          test "$(git rev-parse HEAD^{tree})" = '7158776b504f0ac3ff4f15f28756661cc36cbdee'
+          fixture="$(openssl rand -hex 32)"
+          printf 'AUTH_SECRET=%s\nNEXTAUTH_SECRET=%s\n' "$fixture" "$fixture" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run check:structure
+      - run: npm run typecheck
+      - run: npx --no-install eslint src/features/listening/{Library,RadioLibrary,Studio}.tsx src/features/listening/{messages,model}.ts tests/listening/player.test.mjs --max-warnings=0
+      - run: node --import ./tests/helpers/register-source-loader.mjs --test tests/listening/*.test.mjs
+      - run: npm run test:unit
+      - run: npm run test:auth
+      - run: npm run build
