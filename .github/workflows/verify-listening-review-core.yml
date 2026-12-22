@@ -1,0 +1,46 @@
+name: Verify Tokyo Core Listening
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: krumichan/CatPjt-TranslaCat-be
+          ref: 250da09cf3aacac575447d7c52785ad563e42822
+          persist-credentials: false
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Verify exact source, listening and account deletion
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = '250da09cf3aacac575447d7c52785ad563e42822'
+          test "$(git rev-parse HEAD^{tree})" = '94bc2d6608d926fc1a577c80fd47ac05887bf0c4'
+          test "$(stat -c %s src/main/resources/system_full.dic)" -gt 1000000
+          bash ./gradlew --no-daemon --console=plain --max-workers=2 test \
+            --tests '*ListeningClientTest' --tests '*ListeningLifecycleTest' \
+            --tests '*AccountDeletion*' bootJar
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in Path('build/test-results/test').glob('TEST-*.xml')]
+          executed = {s.get('name').rsplit('.', 1)[-1] for s in suites if int(s.get('tests', 0)) > int(s.get('skipped', 0))}
+          assert {'ListeningClientTest', 'ListeningLifecycleTest'} <= executed
+          assert any('AccountDeletion' in name for name in executed)
+          assert all(int(s.get('failures', 0)) == int(s.get('errors', 0)) == 0 for s in suites)
+          print('Executed:', sum(int(s.get('tests', 0)) - int(s.get('skipped', 0)) for s in suites))
+          assert any(p.stat().st_size > 1000000 for p in Path('build/libs').glob('*.jar'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-listening-junit
+          path: build/test-results/test/TEST-*.xml
