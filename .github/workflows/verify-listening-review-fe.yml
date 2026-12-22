@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: krumichan/CatPjt-TranslaCat-fe
-          ref: a9cc277ea24e4c2a54da080c6929f170043766c5
+          ref: b61dae6b66871eca4aeeee1e656079b4436b48b1
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -29,8 +29,8 @@ jobs:
       - name: Prepare isolated auth fixture
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = 'a9cc277ea24e4c2a54da080c6929f170043766c5'
-          test "$(git rev-parse HEAD^{tree})" = '7158776b504f0ac3ff4f15f28756661cc36cbdee'
+          test "$(git rev-parse HEAD)" = 'b61dae6b66871eca4aeeee1e656079b4436b48b1'
+          test "$(git rev-parse HEAD^{tree})" = '1e34c7cd43b7bbb529f54bac24dc5f4f5d1fd32b'
           fixture="$(openssl rand -hex 32)"
           printf 'AUTH_SECRET=%s\nNEXTAUTH_SECRET=%s\n' "$fixture" "$fixture" >> "$GITHUB_ENV"
       - run: npm ci
