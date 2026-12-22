@@ -1,6 +1,7 @@
 name: Verify Tokyo Core Listening
 on:
-  workflow_dispatch:
+  push:
+    branches: [verify/listening-review-core-20261222]
 permissions:
   contents: read
 jobs:
