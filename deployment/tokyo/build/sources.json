@@ -56,7 +56,7 @@
     },
     {
       "service": "wordbook",
-      "revision": "325c2a8deeb3ebcd42237a296ca920340fc8eaa3",
+      "revision": "bdf7f94fc750b36a23989b7598c0fad50ea8a18c",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
       "goPackage": ".",
       "ffmpeg": false
