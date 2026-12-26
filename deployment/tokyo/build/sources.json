@@ -49,9 +49,9 @@
     },
     {
       "service": "capture",
-      "revision": "baf801db5b1dda18958fbe7664b8b762420ebbeb",
+      "revision": "6942bba616d255cdd19f21eb8a6ca0ba83e5ebc4",
       "dockerfile": "deployment/tokyo/build/go.Dockerfile",
-      "goPackage": ".",
+      "goPackage": "./cmd/capture",
       "ffmpeg": false
     },
     {
