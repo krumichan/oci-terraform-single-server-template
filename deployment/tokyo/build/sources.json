@@ -2,7 +2,7 @@
   "include": [
     {
       "service": "be",
-      "revision": "d10e013d44231da766921fd1f7208d2608236897",
+      "revision": "f2fe1122f418a0819abf5407ae38a182d78b689b",
       "dockerfile": "source/Dockerfile"
     },
     {
