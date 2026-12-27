@@ -2,7 +2,7 @@
   "include": [
     {
       "service": "be",
-      "revision": "468af9db0eeab98e976be1e1c0d5aec4fd5ebaf8",
+      "revision": "d10e013d44231da766921fd1f7208d2608236897",
       "dockerfile": "source/Dockerfile"
     },
     {
@@ -44,7 +44,7 @@
     },
     {
       "service": "accountbook",
-      "revision": "b21408418d0d723ebf7c9a00ea14b7906657da0b",
+      "revision": "1eb3f087cd09adb95e892565c34bcc76a77b45db",
       "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
     },
     {
