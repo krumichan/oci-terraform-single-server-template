@@ -7,7 +7,7 @@
     },
     {
       "service": "ai",
-      "revision": "bc7bdbd7b176e624e4b19a48e74ae5ade020e1f9",
+      "revision": "494801efbbf1500d78f02a96227797008c4e527f",
       "dockerfile": "source/Dockerfile"
     },
     {
