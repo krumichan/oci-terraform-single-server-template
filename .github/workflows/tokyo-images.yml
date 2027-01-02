@@ -1,32 +1,32 @@
-name: Build isolated TranslaCat screen CPU images
+name: Build isolated TranslaCat screen area AI image
 
 on:
   workflow_dispatch:
     inputs:
       component:
-        description: Screen CPU release only
+        description: Screen area AI release only
         type: choice
         required: true
         options:
-          - screen-cpu
+          - screen-area-ai
 
 permissions:
   contents: read
 
 concurrency:
-  group: translacat-screen-cpu-access-20270102
+  group: translacat-screen-area-ai-5195
   cancel-in-progress: false
 
 jobs:
   screen:
-    if: github.ref == 'refs/heads/release/screen-cpu-access-20270102' && inputs.component == 'screen-cpu'
+    if: github.ref == 'refs/heads/release/screen-area-ai-5195' && inputs.component == 'screen-area-ai'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
       packages: write
     env:
-      REVISION: 41cf9ec58f4ecb62b2d03757e850479efa35baac
+      REVISION: 5f590737af4bf16c5e97aacd1e9d6803134b55a5
       REGISTRY: ghcr.io/krumichan/translacat-tokyo-be
     steps:
       - uses: actions/checkout@v4
@@ -35,16 +35,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: krumichan/CatPjt-TranslaCat-be
-          ref: 41cf9ec58f4ecb62b2d03757e850479efa35baac
+          ref: 5f590737af4bf16c5e97aacd1e9d6803134b55a5
           path: source
           lfs: true
           persist-credentials: false
-      - name: Check the exact Core and CPU inputs
+      - name: Check the exact screen AI input
         run: |
           set -euo pipefail
           test "$(git -C source rev-parse HEAD)" = "$REVISION"
           jq -e --arg rev "$REVISION" '[.include[] | select(.service == "be")] | length == 1 and .[0].revision == $rev and .[0].dockerfile == "source/Dockerfile"' deployment/tokyo/build/sources.json >/dev/null
-          printf '%s  %s\n' dd2cfe28948f85d6fc1ce80608389addf969f78bffb9c5f7126a95a5ddbaf512 deployment/tokyo/screen/Dockerfile | sha256sum --check --status
           dictionary=src/main/resources/system_full.dic
           expected=$(git -C source show "HEAD:$dictionary" | sed -n 's/^oid sha256://p')
           [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
@@ -56,43 +55,21 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - name: Publish the dedicated Core without moving any general release tag
+      - name: Publish the dedicated screen AI image without moving any general release tag
         run: |
           set -euo pipefail
           docker buildx build --platform linux/amd64 --push \
             --label "org.opencontainers.image.revision=$REVISION" \
-            --file source/Dockerfile --tag "$REGISTRY:screen-base-$REVISION-$GITHUB_RUN_ID" \
+            --file source/Dockerfile --tag "$REGISTRY:screen-area-ai-$REVISION-$GITHUB_RUN_ID" \
             --metadata-file base.json source
           base=$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' base.json)
-          docker buildx imagetools inspect "$REGISTRY:screen-base-$REVISION-$GITHUB_RUN_ID" > base.registry
+          docker buildx imagetools inspect "$REGISTRY:screen-area-ai-$REVISION-$GITHUB_RUN_ID" > base.registry
           test "$(awk '$1=="Digest:" {print $2}' base.registry)" = "$base"
           docker buildx imagetools inspect "$REGISTRY@$base" --raw > base.manifest
           jq -e '.schemaVersion == 2' base.manifest >/dev/null
-          jq -n --arg rev "$REVISION" --arg base "$base" '{revision:$rev,base:$base}' > screen-base.json
+          jq -n --arg rev "$REVISION" --arg base "$base" '{revision:$rev,base:$base}' > screen-area-ai.json
       - uses: actions/upload-artifact@v4
         with:
-          name: screen-base
-          path: screen-base.json
-          if-no-files-found: error
-      - name: Publish the CPU layer over the exact Core manifest
-        run: |
-          set -euo pipefail
-          base=$(jq -er '.base | select(test("^sha256:[0-9a-f]{64}$"))' screen-base.json)
-          docker buildx build --platform linux/amd64 --push \
-            --build-arg "CORE_IMAGE=$REGISTRY@$base" --build-arg "VALIDATION_ID=$GITHUB_RUN_ID" \
-            --label "org.opencontainers.image.revision=$REVISION" \
-            --label "org.opencontainers.image.base.digest=$base" \
-            --file deployment/tokyo/screen/Dockerfile --tag "$REGISTRY:screen-cpu-$REVISION-$GITHUB_RUN_ID" \
-            --metadata-file cpu.json deployment/tokyo/screen
-          cpu=$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' cpu.json)
-          docker buildx imagetools inspect "$REGISTRY:screen-cpu-$REVISION-$GITHUB_RUN_ID" > cpu.registry
-          test "$(awk '$1=="Digest:" {print $2}' cpu.registry)" = "$cpu"
-          docker buildx imagetools inspect "$REGISTRY@$cpu" --raw > cpu.manifest
-          jq -e '.schemaVersion == 2' cpu.manifest >/dev/null
-          jq -n --arg rev "$REVISION" --arg base "$base" --arg cpu "$cpu" --arg source "$GITHUB_SHA" \
-            '{revision:$rev,base:$base,cpu:$cpu,source:$source}' > screen-cpu.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screen-cpu
-          path: screen-cpu.json
+          name: screen-area-ai
+          path: screen-area-ai.json
           if-no-files-found: error
