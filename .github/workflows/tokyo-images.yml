@@ -1,75 +1,75 @@
-name: Build isolated TranslaCat screen area AI image
+name: Build isolated TranslaCat screen usage checker image
 
 on:
   workflow_dispatch:
     inputs:
       component:
-        description: Screen area AI release only
+        description: Screen usage checker release only
         type: choice
         required: true
         options:
-          - screen-area-ai
+          - screen-usage-once
 
 permissions:
   contents: read
 
 concurrency:
-  group: translacat-screen-area-ai-5195
+  group: translacat-screen-usage-once-5230
   cancel-in-progress: false
 
 jobs:
   screen:
-    if: github.ref == 'refs/heads/release/screen-area-ai-5195' && inputs.component == 'screen-area-ai'
+    if: github.ref == 'refs/heads/release/screen-usage-once-5230' && inputs.component == 'screen-usage-once'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
       packages: write
     env:
-      REVISION: 5f590737af4bf16c5e97aacd1e9d6803134b55a5
+      REVISION: ${{ github.sha }}
+      MANIFEST: '75b29e7a12511c51305ed336b93449da6a16224107806c8d65b03648aa9338af'
       REGISTRY: ghcr.io/krumichan/translacat-tokyo-be
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: krumichan/CatPjt-TranslaCat-be
-          ref: 5f590737af4bf16c5e97aacd1e9d6803134b55a5
-          path: source
-          lfs: true
-          persist-credentials: false
-      - name: Check the exact screen AI input
+      - name: Check eleven fixed inputs and reject unlisted files
         run: |
           set -euo pipefail
-          test "$(git -C source rev-parse HEAD)" = "$REVISION"
-          jq -e --arg rev "$REVISION" '[.include[] | select(.service == "be")] | length == 1 and .[0].revision == $rev and .[0].dockerfile == "source/Dockerfile"' deployment/tokyo/build/sources.json >/dev/null
-          dictionary=src/main/resources/system_full.dic
-          expected=$(git -C source show "HEAD:$dictionary" | sed -n 's/^oid sha256://p')
-          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  %s\n' "$expected" "source/$dictionary" | sha256sum --check --status
-          install -D -m 644 "source/$dictionary" source/sudachi/system_full.dic
+          echo "$MANIFEST  usage-once-files.json" | sha256sum -c -
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path('usage-once')
+          pins = json.loads(pathlib.Path('usage-once-files.json').read_text())
+          nodes = list(root.rglob('*'))
+          if any(p.is_symlink() for p in nodes):
+              raise SystemExit("link")
+          actual = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest().upper()
+                    for p in nodes if p.is_file()}
+          if len(actual) != 11 or actual != pins:
+              raise SystemExit("context")
+          PY
       - name: Authenticate to the existing package
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - name: Publish the dedicated screen AI image without moving any general release tag
+      - name: Publish the dedicated screen usage checker image without moving any general release tag
         run: |
           set -euo pipefail
           docker buildx build --platform linux/amd64 --push \
             --label "org.opencontainers.image.revision=$REVISION" \
-            --file source/Dockerfile --tag "$REGISTRY:screen-area-ai-$REVISION-$GITHUB_RUN_ID" \
-            --metadata-file base.json source
+            --target client --file usage-once/Dockerfile --tag "$REGISTRY:screen-usage-once-$REVISION-$GITHUB_RUN_ID" \
+            --metadata-file base.json usage-once
           base=$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' base.json)
-          docker buildx imagetools inspect "$REGISTRY:screen-area-ai-$REVISION-$GITHUB_RUN_ID" > base.registry
+          docker buildx imagetools inspect "$REGISTRY:screen-usage-once-$REVISION-$GITHUB_RUN_ID" > base.registry
           test "$(awk '$1=="Digest:" {print $2}' base.registry)" = "$base"
           docker buildx imagetools inspect "$REGISTRY@$base" --raw > base.manifest
           jq -e '.schemaVersion == 2' base.manifest >/dev/null
-          jq -n --arg rev "$REVISION" --arg base "$base" '{revision:$rev,base:$base}' > screen-area-ai.json
+          jq -n --arg rev "$REVISION" --arg base "$base" --arg manifest "$MANIFEST" '{revision:$rev,base:$base,manifest:$manifest,platform:"linux/amd64"}' > screen-usage-once.json
       - uses: actions/upload-artifact@v4
         with:
-          name: screen-area-ai
-          path: screen-area-ai.json
+          name: screen-usage-once
+          path: screen-usage-once.json
           if-no-files-found: error
