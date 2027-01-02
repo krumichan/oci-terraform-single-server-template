@@ -44,7 +44,7 @@
     },
     {
       "service": "accountbook",
-      "revision": "1eb3f087cd09adb95e892565c34bcc76a77b45db",
+      "revision": "ed71346a2df9f79f80e029c2b696e98fb87e8f8b",
       "dockerfile": "deployment/tokyo/build/spring.Dockerfile"
     },
     {
